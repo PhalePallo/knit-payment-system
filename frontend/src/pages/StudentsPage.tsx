@@ -7,12 +7,13 @@ import Modal from "../components/Modal";
 import Toast from "../components/Toast";
 import TextField from "../components/TextField";
 import SelectField from "../components/SelectField";
-import { Student, Payment } from "../types";
+import { Student, Payment, STUDENT_GENDER_TYPES } from "../types";
 
-const initialForm = { name: "", school_id: "" };
+const initialForm = { name: "", school_id: "", gender: "other", grade: "", date_of_birth: "" };
 const rules = {
   name: { required: true, minLength: 2, maxLength: 120 },
   school_id: { required: true },
+  gender: { required: true },
 };
 
 export default function StudentsPage() {
@@ -49,7 +50,13 @@ export default function StudentsPage() {
     if (!validateAll()) return;
     setSubmitting(true);
     try {
-      await createStudent(form.name, Number(form.school_id));
+      await createStudent(
+        form.name,
+        Number(form.school_id),
+        form.gender,
+        form.grade || undefined,
+        form.date_of_birth || undefined,
+      );
       setShowModal(false);
       reset();
       setToast({ message: "Student added successfully", type: "success", key: Date.now() });
@@ -96,6 +103,20 @@ export default function StudentsPage() {
             <p className="text-xs text-gray-400 capitalize">{s.school_type}</p>
           )}
         </div>
+      ),
+    },
+    {
+      key: "gender",
+      header: "Gender",
+      render: (s) => (
+        <span className="text-sm capitalize">{s.gender || "—"}</span>
+      ),
+    },
+    {
+      key: "grade",
+      header: "Grade",
+      render: (s) => (
+        <span className="text-sm">{s.grade || "—"}</span>
       ),
     },
     {
@@ -202,6 +223,34 @@ export default function StudentsPage() {
                 value: s.id,
                 label: `${s.name} (${s.province})`,
               }))}
+            />
+          </div>
+          <SelectField
+            label="Gender"
+            value={form.gender}
+            onChange={set("gender")}
+            onBlur={onBlur("gender")}
+            error={getError("gender")}
+            required
+            options={STUDENT_GENDER_TYPES.map((g) => ({
+              value: g.value,
+              label: g.label,
+            }))}
+          />
+          <div className="grid grid-cols-2 gap-4">
+            <TextField
+              label="Grade"
+              value={form.grade}
+              onChange={set("grade")}
+              onBlur={onBlur("grade")}
+              placeholder="e.g. 12"
+            />
+            <TextField
+              label="Date of Birth"
+              type="date"
+              value={form.date_of_birth}
+              onChange={set("date_of_birth")}
+              onBlur={onBlur("date_of_birth")}
             />
           </div>
           <div className="flex gap-3 pt-2">

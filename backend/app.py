@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 from flask import Flask
@@ -100,12 +101,30 @@ def seed_data(app: Flask) -> None:
         db.session.add_all([s1, s2, s3])
         db.session.commit()
 
-        st1 = Student(name="Alice Johnson", school_id=s1.id)
-        st2 = Student(name="Bob Smith", school_id=s2.id)
-        st3 = Student(name="Charlie Brown", school_id=s1.id)
-        st4 = Student(name="Diana Ross", school_id=s3.id)
-        st5 = Student(name="Edward Kim", school_id=s2.id)
-        st6 = Student(name="Fiona Chen", school_id=s3.id)
+        st1 = Student(
+            name="Alice Johnson", school_id=s1.id, gender="female",
+            grade="12", date_of_birth=datetime(2006, 3, 15, tzinfo=timezone.utc),
+        )
+        st2 = Student(
+            name="Bob Smith", school_id=s2.id, gender="male",
+            grade="10", date_of_birth=datetime(2008, 7, 22, tzinfo=timezone.utc),
+        )
+        st3 = Student(
+            name="Charlie Brown", school_id=s1.id, gender="male",
+            grade="11", date_of_birth=datetime(2007, 11, 2, tzinfo=timezone.utc),
+        )
+        st4 = Student(
+            name="Diana Ross", school_id=s3.id, gender="female",
+            grade="7", date_of_birth=datetime(2011, 1, 30, tzinfo=timezone.utc),
+        )
+        st5 = Student(
+            name="Edward Kim", school_id=s2.id, gender="male",
+            grade="9", date_of_birth=datetime(2009, 9, 12, tzinfo=timezone.utc),
+        )
+        st6 = Student(
+            name="Fiona Chen", school_id=s3.id, gender="female",
+            grade="5", date_of_birth=datetime(2013, 5, 8, tzinfo=timezone.utc),
+        )
         db.session.add_all([st1, st2, st3, st4, st5, st6])
         db.session.commit()
 

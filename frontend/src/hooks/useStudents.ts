@@ -20,10 +20,19 @@ export function useStudents() {
     fetch();
   }, [fetch]);
 
-  const createStudent = async (name: string, schoolId: number) => {
+  const createStudent = async (
+    name: string,
+    schoolId: number,
+    gender?: string,
+    grade?: string,
+    dateOfBirth?: string,
+  ) => {
     const res = await api.post<Student>("/students", {
       name,
       school_id: schoolId,
+      gender: gender || "other",
+      grade: grade || undefined,
+      date_of_birth: dateOfBirth || undefined,
     });
     setStudents((prev) => [...prev, res.data]);
     return res.data;

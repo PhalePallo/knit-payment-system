@@ -13,6 +13,7 @@ PHASE_TYPES = [
     "special_needs",
     "technical",
 ]
+STUDENT_GENDER_TYPES = ["male", "female", "other"]
 SA_PROVINCES = [
     "Eastern Cape",
     "Free State",
@@ -125,6 +126,9 @@ class StudentResponseSchema(Schema):
     id = fields.Integer(dump_only=True)
     name = fields.String()
     school_id = fields.Integer()
+    gender = fields.String()
+    grade = fields.String()
+    date_of_birth = fields.String()
     school_name = fields.String(dump_only=True)
     school_type = fields.String(dump_only=True)
     school_province = fields.String(dump_only=True)
@@ -141,6 +145,11 @@ class CreateStudentSchema(Schema):
     school_id = fields.Integer(
         required=True, strict=True, validate=validate.Range(min=1)
     )
+    gender = fields.String(
+        validate=validate.OneOf(STUDENT_GENDER_TYPES), load_default="other"
+    )
+    grade = fields.String(validate=validate.Length(max=20), allow_none=True)
+    date_of_birth = fields.String(validate=validate.Length(max=10), allow_none=True)
 
 
 class DashboardStatsSchema(Schema):

@@ -43,7 +43,7 @@ def school(db):
 
 @pytest.fixture
 def student(db, school):
-    s = Student(name="John Doe", school_id=school.id)
+    s = Student(name="John Doe", school_id=school.id, gender="male", grade="11")
     db.session.add(s)
     db.session.commit()
     return s

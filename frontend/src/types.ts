@@ -46,6 +46,9 @@ export interface Student {
   id: number;
   name: string;
   school_id: number;
+  gender: string;
+  grade?: string;
+  date_of_birth?: string;
   school_name?: string;
   school_type?: string;
   school_province?: string;
@@ -136,6 +139,12 @@ export const SCHOOL_TYPES = [
   { value: "public", label: "Public School" },
   { value: "private", label: "Private School" },
   { value: "independent", label: "Independent School" },
+] as const;
+
+export const STUDENT_GENDER_TYPES = [
+  { value: "male", label: "Male" },
+  { value: "female", label: "Female" },
+  { value: "other", label: "Other" },
 ] as const;
 
 export const GENDER_TYPES = [

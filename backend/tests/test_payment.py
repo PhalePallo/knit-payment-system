@@ -123,6 +123,50 @@ class TestListSchools:
         assert data[0]["name"] == school.name
 
 
+class TestCreateStudent:
+    def test_create_student_basic(self, client, school):
+        response = client.post("/students", json={
+            "name": "New Student",
+            "school_id": school.id,
+        })
+        assert response.status_code == 201
+        data = response.get_json()
+        assert data["name"] == "New Student"
+        assert data["gender"] == "other"
+        assert data["grade"] is None
+
+    def test_create_student_with_fields(self, client, school):
+        response = client.post("/students", json={
+            "name": "Full Student",
+            "school_id": school.id,
+            "gender": "female",
+            "grade": "12",
+            "date_of_birth": "2006-03-15",
+        })
+        assert response.status_code == 201
+        data = response.get_json()
+        assert data["name"] == "Full Student"
+        assert data["gender"] == "female"
+        assert data["grade"] == "12"
+        assert data["date_of_birth"] is not None
+
+    def test_create_student_invalid_gender(self, client, school):
+        response = client.post("/students", json={
+            "name": "Bad Gender",
+            "school_id": school.id,
+            "gender": "alien",
+        })
+        assert response.status_code == 400
+
+    def test_create_student_invalid_dob_format(self, client, school):
+        response = client.post("/students", json={
+            "name": "Bad DOB",
+            "school_id": school.id,
+            "date_of_birth": "not-a-date",
+        })
+        assert response.status_code == 400
+
+
 class TestListStudents:
     def test_list_students(self, client, student):
         response = client.get("/students")
@@ -130,3 +174,4 @@ class TestListStudents:
         data = response.get_json()
         assert len(data) == 1
         assert data[0]["name"] == student.name
+        assert "gender" in data[0]

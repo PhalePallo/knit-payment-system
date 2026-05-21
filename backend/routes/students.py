@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
 from marshmallow import ValidationError
@@ -85,7 +86,20 @@ def handle_create_student():
     if not school:
         return jsonify({"error": "School not found"}), 404
 
-    student = Student(name=data["name"], school_id=data["school_id"])
+    dob = None
+    if data.get("date_of_birth"):
+        try:
+            dob = datetime.strptime(data["date_of_birth"], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        except ValueError:
+            return jsonify({"error": "Invalid date_of_birth format, expected YYYY-MM-DD"}), 400
+
+    student = Student(
+        name=data["name"],
+        school_id=data["school_id"],
+        gender=data.get("gender", "other"),
+        grade=data.get("grade"),
+        date_of_birth=dob,
+    )
     db.session.add(student)
     db.session.commit()
     logger.info("Student created: %s at %s", student.name, school.name)

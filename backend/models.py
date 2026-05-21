@@ -84,6 +84,13 @@ class Student(db.Model):
     school_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("school.id"), nullable=False
     )
+    gender: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="other"
+    )
+    grade: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    date_of_birth: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )
@@ -97,7 +104,14 @@ class Student(db.Model):
     payments: Mapped[List["Payment"]] = relationship("Payment", back_populates="student")
 
     def to_dict(self) -> dict:
-        return {"id": self.id, "name": self.name, "school_id": self.school_id}
+        return {
+            "id": self.id,
+            "name": self.name,
+            "school_id": self.school_id,
+            "gender": self.gender,
+            "grade": self.grade,
+            "date_of_birth": self.date_of_birth.isoformat() if self.date_of_birth else None,
+        }
 
 
 class Payment(db.Model):

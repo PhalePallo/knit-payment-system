@@ -1,115 +1,75 @@
 # Knit Payment System
 
-A simple payment system for schools, tracking payments and calculating school revenue with a 2% Knit fee.
+A production-grade payment processing system for schools with automated fee splitting (2% Knit fee, 98% to school).
 
----
+## Architecture
 
-## Setup Steps
+```
+├── backend/           Flask REST API
+│   ├── routes/        Blueprint-based route handlers
+│   ├── services/      Business logic layer
+│   ├── tests/         pytest test suite
+│   ├── models.py      SQLAlchemy ORM models
+│   ├── schemas.py     Marshmallow request/response schemas
+│   ├── exceptions.py  Custom error hierarchy
+│   ├── error_handler.py Global error middleware
+│   └── config.py      Environment-based config dataclasses
+├── frontend/          React SPA (TypeScript)
+│   ├── src/pages/     Route-level page components
+│   ├── src/hooks/     Custom React hooks
+│   ├── src/components/ Reusable UI components
+│   └── src/api/       Axios HTTP client
+├── docker-compose.yml Production-ready deployment
+└── .github/workflows/ CI pipeline
+```
 
-### 1. Clone the repository
+## Quick Start
+
+### Backend
+
 ```bash
-git clone https://github.com/PhalePallo/knit-payment-system.git
-cd knit-payment-system
-2. Setup Python virtual environment
+cd backend
 python -m venv .venv
-# Windows
-.venv\Scripts\activate
-# macOS/Linux
-source .venv/bin/activate
-3. Install backend dependencies
-pip install -r requirements.txt
-4. Run the backend
+source .venv/bin/activate  # Windows: .venv\Scripts\Activate.ps1
+pip install -r ../requirements.txt
+python seed.py
 python app.py
+```
 
-This will create the knit_payments.db SQLite database and seed initial schools and students.
+### Frontend
 
-Backend runs at http://127.0.0.1:5000
-
-5. Setup and run frontend
+```bash
 cd frontend
 npm install
 npm start
+```
 
-React app runs at http://localhost:3000
+## API
 
-Ensure the backend is running before using the frontend.
+| Method | Endpoint                        | Description            |
+|--------|---------------------------------|------------------------|
+| POST   | `/payments`                     | Create a payment       |
+| GET    | `/students`                     | List all students      |
+| GET    | `/students/:id/payments`        | Student payment history|
+| GET    | `/schools`                      | List all schools       |
+| GET    | `/schools/:id/revenue`          | School revenue summary |
 
-Assumptions Made
+## Testing
 
-Each student belongs to exactly one school.
+```bash
+cd backend
+pytest --verbose --tb=short --cov=.
+```
 
-Knit fee is always 2% of the payment amount.
+## Deployment
 
-The remaining 98% goes to the school.
+```bash
+docker compose up --build
+```
 
-Payment reference must be unique to prevent duplicates.
+## Tech Stack
 
-Initial data seeded includes:
-
-Schools: Greenwood High, Sunrise Academy
-
-Students: Alice, Bob, Charlie
-
-SQLite is used as the database for simplicity.
-
-CORS is enabled to allow React frontend to communicate with Flask backend.
-
-Improvements With More Time
-
-Implement authentication for admins, students, and schools.
-
-Add transaction history page for each student and school.
-
-Enhance error handling and validation on both frontend and backend.
-
-Replace SQLite with PostgreSQL for production.
-
-Add unit tests for backend routes and frontend components.
-
-Improve UI/UX using Tailwind or Material UI for a cleaner interface.
-
-Support multiple payment methods (cards, mobile payments).
-
-Implement real-time updates using WebSockets for revenue and payments.
-
-Project Structure
-knit-payment-system/
-│
-├─ backend/
-│   ├─ app.py
-│   ├─ models.py
-│   ├─ routes/
-│   │   ├─ payments.py
-│   │   ├─ students.py
-│   │   └─ schools.py
-│   └─ knit_payments.db
-│
-├─ frontend/
-│   ├─ src/
-│   │   ├─ pages/
-│   │   │   ├─ MakePayment.jsx
-│   │   │   └─ SchoolRevenue.jsx
-│   │   └─ api/
-│   │       └─ api.js
-│   ├─ package.json
-│   └─ ...other React files
-│
-└─ README.md
-Usage
-Make a Payment
-
-Select a student
-
-Enter amount and reference
-
-Click Pay
-
-See the payment result
-
-View School Revenue
-
-Select a school
-
-Click Get Revenue
-
-View total collected, knit fees, and amount paid to school
+- **Backend:** Flask, SQLAlchemy, Marshmallow, Gunicorn
+- **Frontend:** React 18, TypeScript, React Router, Axios
+- **Database:** SQLite (dev) / PostgreSQL (prod)
+- **Infra:** Docker, GitHub Actions CI

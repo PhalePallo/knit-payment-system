@@ -1,62 +1,152 @@
-# app.py
+from __future__ import annotations
+
+import logging
+import uuid
+from pathlib import Path
+
 from flask import Flask
 from flask_cors import CORS
-from models import db, School, Student, Payment
-from routes.payments import payments
-from routes.schools import schools
-from routes.students import students
-import os
+from flask_migrate import Migrate
 
-def create_app():
+from config import load_config
+from error_handler import register_error_handlers
+from models import db, School, Student, Payment
+from routes.payments import payments_bp
+from routes.schools import schools_bp
+from routes.students import students_bp
+from routes.dashboard import dashboard_bp
+
+logger = logging.getLogger(__name__)
+
+
+def create_app(config_override: dict | None = None) -> Flask:
     app = Flask(__name__)
 
-    # ✅ Enable CORS for all origins (dev-safe)
-    CORS(app, origins="*", supports_credentials=True)
+    cfg = load_config()
+    app.config["DEBUG"] = cfg.debug
+    app.config["SECRET_KEY"] = cfg.secret_key
+    app.config["SQLALCHEMY_DATABASE_URI"] = cfg.sqlalchemy_database_uri
+    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = cfg.sqlalchemy_track_modifications
 
-    # Database path
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-    DB_PATH = os.path.join(BASE_DIR, "knit_payments.db")
-    app.config['SQLALCHEMY_DATABASE_URI'] = f"sqlite:///{DB_PATH}"
-    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+    if config_override:
+        app.config.update(config_override)
 
-    # Initialize DB
+    CORS(app, origins=cfg.cors_origins.split(","), supports_credentials=True)
+
     db.init_app(app)
+    Migrate(app, db)
 
-    # Register Blueprints
-    app.register_blueprint(payments)
-    app.register_blueprint(schools)
-    app.register_blueprint(students)
+    register_error_handlers(app)
 
-    # Create tables
+    app.register_blueprint(payments_bp)
+    app.register_blueprint(schools_bp)
+    app.register_blueprint(students_bp)
+    app.register_blueprint(dashboard_bp)
+
     with app.app_context():
         db.create_all()
-        print("✅ Tables created!")
 
     return app
 
-def seed_data(app):
-    """Seed schools and students if they don't exist."""
+
+def seed_data(app: Flask) -> None:
     with app.app_context():
-        if School.query.first():
-            print("✅ Data already exists, skipping seeding.")
+        if db.session.query(School).first():
+            logger.info("Data already exists, skipping seeding.")
             return
 
-        # Schools
-        s1 = School(name="Greenwood High", bank_account="111111")
-        s2 = School(name="Sunrise Academy", bank_account="222222")
-        db.session.add_all([s1, s2])
+        s1 = School(
+            name="Greenwood High",
+            bank_account="111111",
+            school_type="public",
+            gender="boys",
+            boarding="day",
+            phase="secondary",
+            province="Gauteng",
+            email="info@greenwood.edu.za",
+            phone="011-555-0101",
+            address="123 School Rd, Sandton",
+            postal_code="2196",
+            principal_name="Dr. T. Mokoena",
+        )
+        s2 = School(
+            name="Sunrise Academy",
+            bank_account="222222",
+            school_type="private",
+            gender="co_ed",
+            boarding="boarding",
+            phase="combined",
+            province="Western Cape",
+            email="admin@sunriseacademy.co.za",
+            phone="021-555-0202",
+            address="45 College Ave, Cape Town",
+            postal_code="8001",
+            principal_name="Mrs. S. Davids",
+        )
+        s3 = School(
+            name="Lakeside International",
+            bank_account="333333",
+            school_type="independent",
+            gender="girls",
+            boarding="both",
+            phase="primary",
+            province="KwaZulu-Natal",
+            email="contact@lakesideint.co.za",
+            phone="031-555-0303",
+            address="88 Lake Blvd, Durban",
+            postal_code="4001",
+            principal_name="Ms. L. Naidoo",
+        )
+        db.session.add_all([s1, s2, s3])
         db.session.commit()
 
-        # Students
-        st1 = Student(name="Alice", school_id=s1.id)
-        st2 = Student(name="Bob", school_id=s2.id)
-        st3 = Student(name="Charlie", school_id=s1.id)
-        db.session.add_all([st1, st2, st3])
+        st1 = Student(name="Alice Johnson", school_id=s1.id)
+        st2 = Student(name="Bob Smith", school_id=s2.id)
+        st3 = Student(name="Charlie Brown", school_id=s1.id)
+        st4 = Student(name="Diana Ross", school_id=s3.id)
+        st5 = Student(name="Edward Kim", school_id=s2.id)
+        st6 = Student(name="Fiona Chen", school_id=s3.id)
+        db.session.add_all([st1, st2, st3, st4, st5, st6])
         db.session.commit()
 
-        print("✅ Seeded schools and students!")
+        payments_data = [
+            (st1, 500.00, f"INV-{uuid.uuid4().hex[:8].upper()}"),
+            (st1, 250.00, f"INV-{uuid.uuid4().hex[:8].upper()}"),
+            (st2, 1000.00, f"INV-{uuid.uuid4().hex[:8].upper()}"),
+            (st3, 750.00, f"INV-{uuid.uuid4().hex[:8].upper()}"),
+            (st4, 1200.00, f"INV-{uuid.uuid4().hex[:8].upper()}"),
+            (st5, 300.00, f"INV-{uuid.uuid4().hex[:8].upper()}"),
+            (st6, 850.00, f"INV-{uuid.uuid4().hex[:8].upper()}"),
+            (st2, 600.00, f"INV-{uuid.uuid4().hex[:8].upper()}"),
+            (st4, 400.00, f"INV-{uuid.uuid4().hex[:8].upper()}"),
+            (st6, 1100.00, f"INV-{uuid.uuid4().hex[:8].upper()}"),
+        ]
+
+        for student, amount, ref in payments_data:
+            knit_fee = round(amount * 0.02, 2)
+            school_amount = round(amount * 0.98, 2)
+            payment = Payment(
+                student_id=student.id,
+                school_id=student.school_id,
+                amount=amount,
+                knit_fee=knit_fee,
+                school_amount=school_amount,
+                reference=ref,
+                status="SUCCESS",
+            )
+            db.session.add(payment)
+
+        db.session.commit()
+        logger.info(
+            "Seeded %d schools, %d students, %d payments!", 3, 6, 10
+        )
+
 
 if __name__ == "__main__":
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
     app = create_app()
     seed_data(app)
-    app.run(debug=True)
+    app.run(debug=app.config["DEBUG"])

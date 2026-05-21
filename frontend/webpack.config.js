@@ -1,46 +1,53 @@
-// webpack.config.js
-import path from "path";
+const path = require("path");
 
-export default {
-  entry: "./src/index.js",       // Entry point of your React app
+module.exports = {
+  entry: "./src/index.tsx",
   output: {
-    path: path.resolve("dist"),  // Output folder
-    filename: "bundle.js",       // Output bundle
-    publicPath: "/",             // Ensure DevServer serves bundle from root
+    path: path.resolve(__dirname, "dist"),
+    filename: "bundle.js",
+    publicPath: "/",
+    clean: true,
   },
-  mode: "development",           // Development mode
+  mode: "development",
   module: {
     rules: [
       {
-        test: /\.jsx?$/,         // Handles .js and .jsx files
+        test: /\.[jt]sx?$/,
         exclude: /node_modules/,
         use: {
           loader: "babel-loader",
           options: {
-            presets: ["@babel/preset-react"], // Transpile React JSX
+            presets: [
+              "@babel/preset-env",
+              ["@babel/preset-react", { runtime: "automatic" }],
+              "@babel/preset-typescript",
+            ],
           },
         },
       },
       {
-        test: /\.css$/i,         // Handles CSS imports
-        use: ["style-loader", "css-loader"], // Inject CSS into DOM
+        test: /\.css$/i,
+        use: ["style-loader", "css-loader", "postcss-loader"],
       },
       {
-        test: /\.(png|jpe?g|gif|svg)$/i, // Handles image assets
+        test: /\.(png|jpe?g|gif|svg)$/i,
         type: "asset/resource",
       },
     ],
   },
   resolve: {
-    extensions: [".js", ".jsx"], // Allow imports without specifying extensions
+    extensions: [".ts", ".tsx", ".js", ".jsx"],
+    alias: {
+      "@": path.resolve(__dirname, "src"),
+    },
   },
   devServer: {
     static: {
-      directory: path.join("public"), // Serve static files from public/
+      directory: path.join(__dirname, "public"),
     },
-    compress: true,        // Enable gzip compression
-    port: 3000,            // Dev server port
-    open: true,            // Opens browser automatically
-    historyApiFallback: true, // For React Router (SPA fallback)
+    compress: true,
+    port: 3000,
+    open: true,
+    historyApiFallback: true,
   },
 };

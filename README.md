@@ -1,4 +1,4 @@
-# Knit Payment System
+# Payment System
 
 A production-grade payment processing system for schools with automated fee splitting (2% Knit fee, 98% to school).
 
